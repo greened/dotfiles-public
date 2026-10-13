@@ -128,12 +128,16 @@ List your Claude repos in a second manifest (`~/.config/dotfiles/claude`, or
 run. One entry per line, `name url [link]`:
 
     # public base first, then private overlays (later entries layer on top)
-    claude-public    git@github.com:you/claude-public.git     bin/relink.sh
-    skills-personal  git@github.com:you/skills-personal.git    bin/relink.sh
+    claude-public    git@github.com:you/claude-public.git     bin/compose
+    skills-personal  git@github.com:you/skills-personal.git    none
 
 Each repo is cloned under `~/.claude/<name>` and its `link` script (default
 `bin/relink.sh`; `none` to clone only) symlinks its skills/agents **flat** into
 `~/.claude`. Missing/unreachable repos warn and are skipped, like overlays.
+In the example, the base's `bin/compose` builds `~/.claude` from every layer its
+machine file lists, and clones a missing one whose URL the machine file gives,
+so the overlay needs no link step of its own. A link script that is executable runs by its own
+interpreter, and any other runs under `bash`.
 
 Name the link script deliberately rather than taking the default: a repo may ship
 a wider setup step than `relink.sh`, and pointing at the narrow one silently

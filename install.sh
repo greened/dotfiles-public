@@ -245,13 +245,14 @@ if [ ! -r "$CLAUDE_MANIFEST" ]; then
 #   url    git remote to clone/pull
 #   link   script (relative to the repo) run after fetch to symlink the repo
 #          into ~/.claude; default bin/relink.sh.  '-' or 'none' = clone only.
+#          An executable script runs by its own interpreter, so bin/compose works.
 # Lines starting with # are ignored.  List a PUBLIC base first, then PRIVATE
 # overlays — later entries layer on top.  Each repo is its own trust boundary
 # (the public one is safe to publish); the link step composes them flat into
 # ~/.claude, so public / work / personal skills coexist in separate repos.
 #
-# claude-public    git@github.com:you/claude-public.git    bin/relink.sh
-# skills-personal  git@github.com:you/skills-personal.git   bin/relink.sh
+# claude-public    git@github.com:you/claude-public.git    bin/compose
+# skills-personal  git@github.com:you/skills-personal.git   none
 EOF
   echo "   edit it to add your Claude repos, then re-run install.sh — skipping for now."
 else
@@ -267,7 +268,12 @@ else
     esac
     if [ -r "$CLAUDE_HOME/$name/$link" ]; then
       echo ">> linking claude/$name ($link)"
-      ( cd "$CLAUDE_HOME/$name" && bash "$link" ) || echo "   warn: link step failed for $name" >&2
+      # By its own interpreter when it has one, because bin/compose is not bash.
+      if [ -x "$CLAUDE_HOME/$name/$link" ]; then
+        ( cd "$CLAUDE_HOME/$name" && "./$link" ) || echo "   warn: link step failed for $name" >&2
+      else
+        ( cd "$CLAUDE_HOME/$name" && bash "$link" ) || echo "   warn: link step failed for $name" >&2
+      fi
     else
       echo "   warn: claude/$name has no link step at $link — cloned only" >&2
     fi
