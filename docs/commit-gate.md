@@ -149,7 +149,12 @@ resolve counts as guarded.
   passes when a commit record or a move record approves it, or when it
   brings in nothing new: it moves back to an ancestor, or a local branch or
   a published remote-tracking ref already has the commit. A detached `HEAD`
-  also passes while a rebase operation the landing tooling started is live.
+  also passes while a rebase operation the landing tooling started is live,
+  and when it takes its first value in a build tool's temp clone. That is a
+  fresh repo named `<owner>_<repo>_<sha>.tmp.<8 chars>` directly under a
+  `*-bazel` directory, not a linked worktree, with no branch, a network
+  `origin` for that owner and repo as its only remote, and a `FETCH_HEAD`
+  that names the same commit.
   Anything else is refused with a line that says how to proceed. A matched
   record is deleted once the update commits, so one approval lands one
   commit.
