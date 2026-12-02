@@ -71,8 +71,9 @@ private.
 ## Install (fresh machine)
 
 The installer lives in this repo, so fetch it first (and place your manifest).
-The steps below clone it as a git-project umbrella, with its checkout in
-`main/`, so install git-project first:
+The steps below clone it as a git-project
+[umbrella](https://github.com/greened/git-project-core-plugins/blob/master/docs/umbrella.rst),
+with its checkout in `main/`, so install git-project first:
 
     mkdir -p ~/lib && cd ~/lib
     git dev clone --worktree git@github.com:greened/dotfiles-public.git dotfiles
