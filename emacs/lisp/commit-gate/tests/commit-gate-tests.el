@@ -1303,6 +1303,74 @@ and cutting that line counts as one."
     (commit-gate-show-banner)
     (should-not (string-match-p "claims" header-line-format))))
 
+;;; so-long
+
+(require 'so-long)
+
+(defmacro commit-gate-t--with-so-long (&rest body)
+  "Run BODY with `global-so-long-mode' on and a gate exempt from it."
+  (declare (indent 0))
+  (let ((was (make-symbol "was")))
+    `(let ((,was global-so-long-mode)
+           (after-change-major-mode-hook
+            (cons #'commit-gate-exempt-from-so-long
+                  after-change-major-mode-hook))
+           ;; So it acts in a buffer no window shows.
+           (so-long-invisible-buffer-function nil))
+       (unwind-protect
+           (progn (global-so-long-mode 1) ,@body)
+         (unless ,was (global-so-long-mode -1))))))
+
+(defun commit-gate-t--open-long (file)
+  "Write a gate whose diff has a long line to FILE and visit it."
+  (make-directory (file-name-directory file) t)
+  (with-temp-file file
+    (insert "Subject\n"
+            commit-gate-scissors "\n"
+            "+" (make-string (* 2 so-long-threshold) ?x) "\n"))
+  (find-file-noselect file))
+
+(ert-deftest commit-gate-a-long-diff-line-leaves-the-gate-editable ()
+  "The message sits above the diff, so a read-only gate cannot be edited."
+  (commit-gate-t--in-dir dir
+    (commit-gate-t--with-so-long
+      (let ((b (commit-gate-t--open-long
+                (expand-file-name ".git/claude-land/run/CLAUDE_COMMIT_MSG"
+                                  dir))))
+        (unwind-protect
+            (with-current-buffer b
+              (should (commit-gate-buffer-p))
+              (should-not (derived-mode-p 'so-long-mode))
+              (should-not so-long-detected-p)
+              (should-not buffer-read-only))
+          (kill-buffer b))))))
+
+(ert-deftest commit-gate-a-long-line-elsewhere-still-gets-so-long ()
+  "Only a gate is exempt."
+  (commit-gate-t--in-dir dir
+    (commit-gate-t--with-so-long
+      (let ((b (commit-gate-t--open-long (expand-file-name "notes" dir))))
+        (unwind-protect
+            (with-current-buffer b
+              (should (derived-mode-p 'so-long-mode))
+              (should buffer-read-only))
+          (kill-buffer b))))))
+
+(ert-deftest commit-gate-a-revert-keeps-the-gate-out-of-so-long ()
+  "A revert reruns the major mode and so the so-long test."
+  (commit-gate-t--in-dir dir
+    (commit-gate-t--with-so-long
+      (let ((b (commit-gate-t--open-long
+                (expand-file-name ".git/claude-land/run/CLAUDE_COMMIT_MSG"
+                                  dir))))
+        (unwind-protect
+            (with-current-buffer b
+              (revert-buffer t t)
+              (should-not (derived-mode-p 'so-long-mode))
+              (should-not so-long-detected-p)
+              (should-not buffer-read-only))
+          (kill-buffer b))))))
+
 ;;; A name that nearly matches
 
 (ert-deftest commit-gate-flags-a-near-miss ()
@@ -1532,6 +1600,7 @@ visited by the server as it visits his, with the package armed."
             (server-kill-new-buffers t)
             (server-visit-hook nil)
             (find-file-hook nil)
+            (after-change-major-mode-hook nil)
             (gate ,gate-form)
             (,client nil))
        (unwind-protect
@@ -1635,7 +1704,8 @@ approval exits the client 0."
 
 (ert-deftest commit-gate-arms-and-reports-itself ()
   "The reader probes for this before trusting any sentinel."
-  (let ((server-visit-hook nil) (find-file-hook nil))
+  (let ((server-visit-hook nil) (find-file-hook nil)
+        (after-change-major-mode-hook nil))
     (unwind-protect
         (progn
           (advice-remove 'server-done #'commit-gate-record-accept)
@@ -1648,7 +1718,8 @@ approval exits the client 0."
 (ert-deftest commit-gate-arming-twice-does-not-stack ()
   "The configuration is reloaded often, and a doubled advice would stamp
 twice and make the count meaningless. Measured rather than assumed."
-  (let ((server-visit-hook nil) (find-file-hook nil))
+  (let ((server-visit-hook nil) (find-file-hook nil)
+        (after-change-major-mode-hook nil))
     (unwind-protect
         (progn
           (advice-remove 'server-done #'commit-gate-record-accept)
@@ -1666,7 +1737,8 @@ twice and make the count meaningless. Measured rather than assumed."
 (ert-deftest commit-gate-arming-installs-both-header-lines ()
   "Once each, however often the configuration is reloaded, and the nonce
 read on both hooks that can open a gate. The claim keys come on with them."
-  (let ((server-visit-hook nil) (find-file-hook nil))
+  (let ((server-visit-hook nil) (find-file-hook nil)
+        (after-change-major-mode-hook nil))
     (unwind-protect
         (progn
           (commit-gate-arm)
@@ -1677,7 +1749,9 @@ read on both hooks that can open a gate. The claim keys come on with them."
                            commit-gate-show-banner
                            commit-gate-show-claims
                            commit-gate-warn-if-misnamed)))
-          (should (equal find-file-hook '(commit-gate-capture-nonce))))
+          (should (equal find-file-hook '(commit-gate-capture-nonce)))
+          (should (equal after-change-major-mode-hook
+                         '(commit-gate-exempt-from-so-long))))
       (advice-remove 'server-done #'commit-gate-record-accept)
       (advice-remove 'server-edit #'commit-gate-announce-pending))))
 

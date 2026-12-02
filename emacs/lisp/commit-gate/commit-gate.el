@@ -858,18 +858,32 @@ for `server-visit-hook'."
     ;; Ahead of `server-kill-buffer', which forgets the clients.
     (add-hook 'kill-buffer-hook #'commit-gate--refuse-on-kill -50 t)))
 
+(defvar so-long-target-modes)
+
+(defun commit-gate-exempt-from-so-long ()
+  "Keep `global-so-long-mode' from acting on a gate.
+Does nothing unless the current buffer is `commit-gate-buffer-p'. Written
+for `after-change-major-mode-hook', which a visit runs before so-long tests
+the mode it chose."
+  (when (commit-gate-buffer-p)
+    ;; A long diff line would make the gate read-only, and the message
+    ;; above it could not be edited.
+    (setq-local so-long-target-modes nil)))
+
 (defun commit-gate-armed-p ()
   "Whether the accept recorder is installed on `server-done'."
   (and (advice-member-p #'commit-gate-record-accept 'server-done) t))
 
 (defun commit-gate-arm ()
   "Install the recorder, its message, the nonce read and both header lines.
-It also turns on `commit-gate-claims-mode' in each gate.
+It also turns on `commit-gate-claims-mode' in each gate and keeps so-long
+out of it.
 Adding the same function twice does not stack a second copy, so this is safe
 to re-run when the configuration is reloaded."
   (advice-add 'server-done :before #'commit-gate-record-accept)
   (advice-add 'server-edit :after #'commit-gate-announce-pending)
   (add-hook 'find-file-hook #'commit-gate-capture-nonce)
+  (add-hook 'after-change-major-mode-hook #'commit-gate-exempt-from-so-long)
   (add-hook 'server-visit-hook #'commit-gate-capture-nonce)
   (add-hook 'server-visit-hook #'commit-gate-warn-if-misnamed)
   (add-hook 'server-visit-hook #'commit-gate-show-banner)
