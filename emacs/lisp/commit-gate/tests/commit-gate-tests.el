@@ -1568,7 +1568,11 @@ commit gate, for prevue, worktree wt."))))))
 ;; socket in the test's own directory.
 
 (defconst commit-gate-t--emacsclient
-  (expand-file-name "emacsclient" invocation-directory)
+  (let ((beside (expand-file-name "emacsclient" invocation-directory)))
+    (if (file-executable-p beside)
+        beside
+      ;; A macOS app bundle keeps the client in the install prefix's bin.
+      (expand-file-name "../../../bin/emacsclient" invocation-directory)))
   "The emacsclient built with the Emacs running the tests.")
 
 (defun commit-gate-t--client-exit (client)
