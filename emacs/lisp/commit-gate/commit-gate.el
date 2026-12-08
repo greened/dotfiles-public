@@ -846,9 +846,11 @@ listed here was not approved."
     (dolist (proc server-buffer-clients)
       (when (process-live-p proc)
         (ignore-errors
+          ;; A newer emacsclient drops an unterminated last line.
           (server-send-string
            proc (concat "-error "
-                        (server-quote-arg commit-gate-discard-message))))))))
+                        (server-quote-arg commit-gate-discard-message)
+                        "\n")))))))
 
 (defun commit-gate-refuse-on-discard ()
   "Make a kill of this gate a refusal its client can see.
