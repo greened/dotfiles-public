@@ -3293,6 +3293,27 @@ which is slow for a grammar that is not installed."
   :config
   (define-key lsp-mode-map [remap xref-find-apropos] #'consult-lsp-symbols))
 
+;; fzfa runs alongside consult, so it gets its own prefix and leaves consult's
+;; bindings alone. It pulls in fzf-native, whose prebuilt module loads on the
+;; first fzfa command.
+(use-package fzfa
+  :ensure t
+  :bind (:prefix-map my/fzfa-map
+         :prefix "C-c F"
+         ("a" . fzfa-find-any)
+         ("s" . fzfa-find-some)
+         ("b" . fzfa-buffer)
+         ("e" . fzfa-recent-file)
+         ("f" . fzfa-project-find-file)
+         ("d" . fzfa-fd)
+         ("r" . fzfa-rg)
+         ("g" . fzfa-git-grep)
+         ("G" . fzfa-git-ls-files)
+         ("l" . fzfa-swiper)
+         ("L" . fzfa-swiper-all)
+         ("x" . fzfa-M-x)
+         ("y" . fzfa-yank-pop)))
+
 (use-package embark
   :ensure t
 
