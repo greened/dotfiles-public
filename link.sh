@@ -96,6 +96,10 @@ link "$PUB/tmux/tmux-powerline-date.sh"   "$HOME/.config/tmux-powerline/segments
 link "$PUB/ssh/config"           "$HOME/.ssh/config"
 link "$PUB/ssh/rc"               "$HOME/.ssh/rc"
 link "$PUB/gnupg/gpg-agent.conf" "$HOME/.gnupg/gpg-agent.conf"
+# macOS only: scdaemon should use PC/SC there.
+if [ "$(uname)" = Darwin ]; then
+  link "$PUB/gnupg/scdaemon.conf" "$HOME/.gnupg/scdaemon.conf"
+fi
 link "$PUB/dircolors/dir_colors" "$HOME/.dir_colors"
 link "$PUB/git/ignore"           "$HOME/.config/git/ignore"
 link "$PUB/screen/screenrc"      "$HOME/.screenrc"
