@@ -1,0 +1,5 @@
+# Most worktrees are short-lived, and a background index of a large build
+# never pays back its cost. Cross-references should come from a shared
+# remote index instead.
+Index:
+  Background: Skip

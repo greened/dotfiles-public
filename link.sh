@@ -102,6 +102,11 @@ if [ "$(uname)" = Darwin ]; then
 fi
 link "$PUB/dircolors/dir_colors" "$HOME/.dir_colors"
 link "$PUB/git/ignore"           "$HOME/.config/git/ignore"
+if [ "$(uname)" = Darwin ]; then
+  link "$PUB/clangd/config.yaml" "$HOME/Library/Preferences/clangd/config.yaml"
+else
+  link "$PUB/clangd/config.yaml" "$HOME/.config/clangd/config.yaml"
+fi
 link "$PUB/screen/screenrc"      "$HOME/.screenrc"
 link "$PUB/terminfo"             "$HOME/.terminfo"
 
