@@ -95,10 +95,13 @@ link "$PUB/tmux/tmux-powerline-theme.sh"  "$HOME/.config/tmux-powerline/themes/m
 link "$PUB/tmux/tmux-powerline-date.sh"   "$HOME/.config/tmux-powerline/segments/date.sh"
 link "$PUB/ssh/config"           "$HOME/.ssh/config"
 link "$PUB/ssh/rc"               "$HOME/.ssh/rc"
-link "$PUB/gnupg/gpg-agent.conf" "$HOME/.gnupg/gpg-agent.conf"
-# macOS only: scdaemon should use PC/SC there.
+# macOS only: scdaemon should use PC/SC there, and only macOS has
+# pinentry-mac.
 if [ "$(uname)" = Darwin ]; then
+  link "$PUB/gnupg/gpg-agent-darwin.conf" "$HOME/.gnupg/gpg-agent.conf"
   link "$PUB/gnupg/scdaemon.conf" "$HOME/.gnupg/scdaemon.conf"
+else
+  link "$PUB/gnupg/gpg-agent.conf" "$HOME/.gnupg/gpg-agent.conf"
 fi
 link "$PUB/dircolors/dir_colors" "$HOME/.dir_colors"
 link "$PUB/git/ignore"           "$HOME/.config/git/ignore"
